@@ -1,0 +1,8 @@
+.git
+.gitignore
+.venv
+__pycache__
+Dockerfile
+docker-compose.yml
+.env
+.env.example

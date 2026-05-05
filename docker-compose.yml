@@ -1,0 +1,67 @@
+services:
+  db:
+    image: postgres:17.9-alpine3.22
+    environment:
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: receptik
+    networks:
+      - backend
+    volumes:
+      - ./data/db:/var/lib/postgresql/data
+  elastic:
+    image: elasticsearch:8.19.14
+    environment:
+      discovery.type: single-node
+      ELASTIC_PASSWORD: password
+      xpack.security.enabled: true
+      xpack.security.http.ssl.enabled: false
+      xpack.security.transport.ssl.enabled: false
+      xpack.license.self_generated.type: basic
+      ES_JAVA_OPTS: -Xms512m -Xmx512m
+      cluster.routing.allocation.disk.threshold_enabled: true
+      cluster.routing.allocation.disk.watermark.low: 95%
+      cluster.routing.allocation.disk.watermark.high: 97%
+      cluster.routing.allocation.disk.watermark.flood_stage: 98%
+    networks:
+      - backend
+    volumes:
+      - ./data/elastic:/usr/share/elasticsearch/data
+  backend_app:
+    platform: linux/amd64
+    build:
+      context: ./receptik-backend
+      dockerfile: Dockerfile
+    networks:
+      - backend
+    ports:
+      - 8000:8000
+    environment:
+      JWT_SECRET_KEY: # openssl rand -hex 32
+      JWT_PUBLIC_KEY: # same as JWT_SECRET_KEY if you're using symmetric encryption
+      JWT_ALGORITHM: HS256 # or RS256 if you're using asymmetric encryption
+      POSTGRES_HOST: db # name of the PostgreSQL service or address
+      POSTGRES_PORT: 5432 # port of the PostgreSQL service
+      POSTGRES_USER: user # username of the PostgreSQL service
+      POSTGRES_PASSWORD: password # password of the PostgreSQL service
+      POSTGRES_DB: receptik # name of the PostgreSQL database
+      ES_HOST: elastic # name of the Elasticsearch service or address
+      ES_PORT: 9200 # port of the Elasticsearch service
+      ES_USER: elastic # username of the Elasticsearch service
+      ES_PASSWORD: password # password of the Elasticsearch service
+      ES_VERIFY_CERTS: 0 # set to 1 if you want to verify Elasticsearch certificates
+      MEDIA_FOLDER: /app/media # path to the media folder
+      BACKEND_URL: http://localhost:8000 # URL of the backend service
+    volumes:
+      - ./data/backend:/app/media
+  frontend_app:
+    build:
+      context: ./receptik-front
+      dockerfile: Dockerfile
+    networks:
+      - backend
+    ports:
+      - 80:80
+
+networks:
+  backend: {}
